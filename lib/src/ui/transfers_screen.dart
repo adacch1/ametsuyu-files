@@ -40,14 +40,17 @@ class TransfersScreen extends StatelessWidget {
         builder: (context, _) {
           final records = transfers.current;
           if (records.isEmpty) {
-            return Center(
-                child: SingleChildScrollView(
-                    child: EmptyState(
-                        icon: Icons.swap_vert_rounded,
-                        title: loc.transfersEmpty)));
+            return SafeArea(
+                top: false,
+                child: Center(
+                    child: SingleChildScrollView(
+                        child: EmptyState(
+                            icon: Icons.swap_vert_rounded,
+                            title: loc.transfersEmpty))));
           }
           return ListView.separated(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(16) +
+                MediaQuery.paddingOf(context).copyWith(top: 0),
             itemCount: records.length,
             separatorBuilder: (_, __) => const SizedBox(height: 6),
             itemBuilder: (_, i) => Card(

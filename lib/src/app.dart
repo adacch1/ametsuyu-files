@@ -10,6 +10,7 @@ import 'transfers/transfer_service.dart';
 import 'ui/ametsuyu_theme.dart';
 import 'ui/browser_screen.dart';
 import 'ui/login_screen.dart';
+import 'updates/updates.dart';
 
 class FileBrowserApp extends StatelessWidget {
   const FileBrowserApp({super.key, required this.prefs});
@@ -39,6 +40,12 @@ class FileBrowserApp extends StatelessWidget {
             onSwitch: ctx.read<TransferService>().prepareAccountSwitch,
             onForget: ctx.read<TransferService>().purgeAll,
           )..bootstrap(),
+        ),
+        ChangeNotifierProvider<Updates>(
+          // The daily check starts with the app.
+          lazy: false,
+          create: (ctx) => Updates(prefs,
+              transfers: ctx.read<TransferService>().activeCount),
         ),
       ],
       child: const SessionApp(),

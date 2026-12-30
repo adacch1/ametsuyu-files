@@ -80,6 +80,9 @@ dependencies {
             because("Fix CVE-2026-102554 in the Android media dependencies.")
         }
     }
+    testImplementation("junit:junit:4.13.2")
+    // Android ships org.json, but the JVM of the unit tests doesn't.
+    testImplementation("org.json:json:20250517")
 }
 
 flutter {

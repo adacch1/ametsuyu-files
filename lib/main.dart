@@ -1,5 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'src/api/media_transport.dart';
 import 'src/app.dart';
@@ -8,6 +10,15 @@ import 'src/data/preferences_store.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   CachedNetworkImageProvider.defaultCacheManager = PreviewCache();
+  LicenseRegistry.addLicense(() async* {
+    for (final (name, file) in const [
+      ('Ametsuyu Flippost', 'assets/Flippost-LICENSE.txt'),
+      ('Google Sans Flex', 'assets/fonts/OFL.txt'),
+    ]) {
+      yield LicenseEntryWithLineBreaks(
+          [name], await rootBundle.loadString(file, cache: false));
+    }
+  });
   // PreferencesStore.create() is async (it awaits SharedPreferences). We resolve
   // it once here, before runApp, and inject the ready instance via
   // Provider.value in app.dart. This keeps the widget tree synchronous (no

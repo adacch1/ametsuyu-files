@@ -145,6 +145,23 @@ void main() {
     expect(find.text('1 selected'), findsNothing);
   });
 
+  testWidgets('TalkBack reads the name of each action', (tester) async {
+    await pumpBrowser(tester);
+    await tester.longPress(find.text('a.txt'));
+    await tester.pumpAndSettle();
+    for (final name in [
+      'Download',
+      'Share',
+      'Rename',
+      'Move',
+      'Copy',
+      'Delete',
+    ]) {
+      expect(tester.getSemantics(find.byTooltip(name)),
+          isSemantics(tooltip: name, isButton: true, hasTapAction: true));
+    }
+  });
+
   testWidgets('rename is disabled when multiple items are selected',
       (tester) async {
     await pumpBrowser(tester);

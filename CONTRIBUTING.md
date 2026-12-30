@@ -12,6 +12,7 @@ make get       # flutter pub get
 make analyze   # static analysis (must be clean)
 make test      # unit + widget tests (no server needed)
 make ci        # Check dependencies, analysis, app tests, and monitor tests.
+make test-android  # Kotlin unit tests (needs the Android SDK and Java 17)
 ```
 
 ## Integration tests

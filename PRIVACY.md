@@ -1,6 +1,6 @@
 # Privacy policy
 
-Ametsuyu Files for Android (`net.ametsuyu.files`) · December 19, 2026
+Ametsuyu Files for Android (`net.ametsuyu.files`) · December 30, 2026
 
 Ametsuyu Files connects to self-hosted [FileBrowser Quantum](https://github.com/gtsteffaniak/filebrowser) and [OpenCloud](https://opencloud.eu/) servers. You choose the server address.
 
@@ -25,6 +25,7 @@ None. The app has no analytics, no crash reporting, no advertising, and no track
   For OpenCloud, it can also hold a signed upload URL. The app removes these records when transfers finish or you cancel them.
   The transfer notification shows counts, progress, and speed without filenames or account details.
 - **Preferences**. The app stores your sort order, layout, and download folder. If you remember your account, it also saves your last drive.
+- **Updates**. The app stores the last answer from GitHub about the version there, and the time of the check. It deletes a downloaded update after the installation.
 - **Optional NAS monitor**. For remembered accounts, Android secure storage holds the monitor address and read-only token.
   For temporary sessions, the app keeps them in memory. **Disconnect** removes the connection. The app keeps health reports in memory only.
 - **File previews and cache**. The app caches thumbnails and temporary copies of files you open or share. Each session uses separate preview keys.
@@ -50,11 +51,21 @@ For video playback, the app opens a temporary stream on your device. The Android
 If you connect a monitor, **Health** requests host and physical drive readings over HTTPS using the separate monitor token.
 The app keeps your file server credentials separate from the monitor token. It stops polling when you leave the tab or put the app in the background.
 
+While it's open, the app asks GitHub once a day whether a newer version of Ametsuyu Files exists.
+The request names the app. It contains nothing about you, your device, your servers, or your files. GitHub sees your IP address.
+To stop the daily check, open **Settings** and turn off **Check every day**.
+The app also asks GitHub when you tap **Check for updates** or **Update**. It downloads a version from GitHub only after you tap **Update**.
+For more information, see the [GitHub General Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+
 ## Permissions
 
-- **Internet and network state**. The app connects to your server. Android checks network availability for scheduled transfers.
+- **Internet and network state**. The app connects to your server and to GitHub. Android checks network availability for scheduled transfers.
+  Before the app downloads an update, it checks whether the connection is metered.
+- **App installation**. After you tap **Update**, the app hands the new version to Android. The first time, Android asks for your permission.
+  Android 12 and later installs the next updates of this app without another question.
+  If you open an APK file from your drive, Android asks you before it installs that app.
 - **Biometrics**. You can unlock the app with your fingerprint or another supported biometric.
-- **Notifications and foreground service**. The app shows progress for background uploads and downloads.
+- **Notifications and foreground service**. The app shows progress for background uploads and downloads. After an update, a notification leads back to the app.
 - **Wake lock**. Android can keep the processor awake while a transfer runs.
 - **Device restart**. Android can reschedule pending background downloads after a restart. Paused uploads wait for you to select **Resume**.
 - **Selected files and folders**. Android grants access to files you share and folders you select. Folder access can persist for background uploads and retries.

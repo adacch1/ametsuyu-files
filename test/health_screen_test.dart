@@ -128,7 +128,7 @@ void main() {
                     .copyWith(textScaler: TextScaler.linear(scale)),
                 child: HealthScreen(
                     client: HealthClient(adapter: adapter),
-                    onOpenStatus: () {}),
+                    onOpenSettings: () {}),
               ))),
     ));
     await tester.pumpAndSettle();

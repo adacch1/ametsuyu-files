@@ -130,3 +130,6 @@ jobs:
             build/app/outputs/mapping/release/mapping.txt
           if-no-files-found: error
           retention-days: 90
+      - name: Test the update checks
+        working-directory: android
+        run: GRADLE_USER_HOME="$RUNNER_TEMP/gradle" ./gradlew :app:testReleaseUnitTest -x compileFlutterBuildRelease

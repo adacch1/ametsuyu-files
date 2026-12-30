@@ -1,5 +1,62 @@
 import 'package:flutter/material.dart';
 
+/// The parts of one hue. [ink] is readable on [track] and on [fill], and [mark]
+/// is for small parts that stand out from the page.
+class Tint {
+  const Tint(this.track, this.fill, this.ink, this.mark);
+
+  final Color track, fill, ink, mark;
+}
+
+/// The colors after the rain that all Ametsuyu apps share.
+enum Hue {
+  sky(
+    Tint(Color(0xffdae6ff), Color(0xffb4cdff), Color(0xff112951),
+        Color(0xff3d56bd)),
+    Tint(Color(0xff26344f), Color(0xff3e5a8a), Color(0xffe1edff),
+        Color(0xffa9cdfb)),
+  ),
+  hydrangea(
+    Tint(Color(0xffeee7ff), Color(0xffcdbaff), Color(0xff2b1a5a),
+        Color(0xff7c58ce)),
+    Tint(Color(0xff2e2946), Color(0xff564889), Color(0xffebe3ff),
+        Color(0xffcbbaff)),
+  ),
+  leaf(
+    Tint(Color(0xffdaf5ea), Color(0xff90dbbe), Color(0xff06372a),
+        Color(0xff149270)),
+    Tint(Color(0xff1b3934), Color(0xff256553), Color(0xffd2f6e8),
+        Color(0xff84dec0)),
+  ),
+  lantern(
+    Tint(Color(0xffffefdb), Color(0xffffc587), Color(0xff482700),
+        Color(0xffd56d0a)),
+    Tint(Color(0xff46260c), Color(0xffa64e08), Color(0xffffebd6),
+        Color(0xffffc180)),
+  );
+
+  const Hue(this._day, this._night);
+
+  final Tint _day, _night;
+
+  Tint of(BuildContext context) => isDark(context) ? _night : _day;
+
+  /// The pill that marks a selected tab, and the color of its name.
+  (Color, Color) pill(BuildContext context) {
+    final tint = of(context);
+    return isDark(context) ? (tint.mark, tint.track) : (tint.fill, tint.ink);
+  }
+}
+
+bool isDark(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark;
+
+/// The bar that floats over a page, and the color of its icons. The bar is
+/// darker than a light page and lighter than a dark one.
+(Color, Color) barColors(BuildContext context) => isDark(context)
+    ? (const Color(0xff34486c), const Color(0xffb4c2dd))
+    : (const Color(0xff222d43), const Color(0xffc5c9d6));
+
 ThemeData ametsuyuTheme(Brightness brightness) {
   final dark = brightness == Brightness.dark;
   final scheme = ColorScheme.fromSeed(
@@ -21,6 +78,9 @@ ThemeData ametsuyuTheme(Brightness brightness) {
         dark ? const Color(0xff293952) : const Color(0xffd9e6ff),
     surfaceContainerHighest:
         dark ? const Color(0xff31425e) : const Color(0xffd0dfff),
+    inverseSurface: dark ? const Color(0xffedf3ff) : const Color(0xff222d43),
+    onInverseSurface: dark ? const Color(0xff1b2436) : const Color(0xfff3f5ff),
+    inversePrimary: dark ? const Color(0xff3d56bd) : const Color(0xffa9cdfb),
   );
   final base = ThemeData(colorScheme: scheme, fontFamily: 'Google Sans Flex');
   final title = base.textTheme.headlineLarge!.copyWith(
@@ -43,18 +103,6 @@ ThemeData ametsuyuTheme(Brightness brightness) {
       scrolledUnderElevation: 0,
       titleTextStyle: title.copyWith(fontSize: 23, letterSpacing: -0.4),
       centerTitle: false,
-    ),
-    navigationBarTheme: NavigationBarThemeData(
-      backgroundColor: scheme.surfaceContainer,
-      indicatorColor: scheme.primary,
-      iconTheme: WidgetStateProperty.resolveWith((states) => IconThemeData(
-            color: states.contains(WidgetState.selected)
-                ? scheme.onPrimary
-                : scheme.onSurfaceVariant,
-          )),
-      labelTextStyle: WidgetStatePropertyAll(
-        base.textTheme.labelMedium!.copyWith(fontWeight: FontWeight.w600),
-      ),
     ),
     inputDecorationTheme: InputDecorationThemeData(
       filled: true,
@@ -91,6 +139,11 @@ ThemeData ametsuyuTheme(Brightness brightness) {
       color: scheme.surfaceContainerLow,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
     ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      insetPadding: const EdgeInsets.fromLTRB(24, 5, 24, 12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    ),
     progressIndicatorTheme: ProgressIndicatorThemeData(
       linearTrackColor: scheme.surfaceContainerHighest,
       borderRadius: BorderRadius.circular(12),
@@ -100,12 +153,15 @@ ThemeData ametsuyuTheme(Brightness brightness) {
 }
 
 class AmetsuyuAvatar extends StatelessWidget {
-  const AmetsuyuAvatar({super.key, this.size = 36});
+  const AmetsuyuAvatar(
+      {super.key, this.size = 36, this.shape = const CircleBorder()});
 
   final double size;
+  final ShapeBorder shape;
 
   @override
-  Widget build(BuildContext context) => ClipOval(
+  Widget build(BuildContext context) => ClipPath.shape(
+        shape: shape,
         child: Image.asset(
           'tool/brand/ic_launcher_playstore_512.png',
           width: size,

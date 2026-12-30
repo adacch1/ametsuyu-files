@@ -1914,11 +1914,203 @@ abstract class AppLocalizations {
   /// **'{days}d {hours}h {minutes}m'**
   String healthRunTime(String days, String hours, String minutes);
 
-  /// Status screen title and overflow menu item
+  /// Settings screen title and overflow menu item
   ///
   /// In en, this message translates to:
-  /// **'Status'**
-  String get statusTitle;
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// Settings screen: stands over the number of the version
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get settingsVersion;
+
+  /// Under the version, before the first check
+  ///
+  /// In en, this message translates to:
+  /// **'Not checked for updates yet'**
+  String get updateNeverChecked;
+
+  /// Under the version: the last check for updates
+  ///
+  /// In en, this message translates to:
+  /// **'Checked today at {time}'**
+  String updateCheckedToday(String time);
+
+  /// Under the version: the last check for updates
+  ///
+  /// In en, this message translates to:
+  /// **'Checked yesterday at {time}'**
+  String updateCheckedYesterday(String time);
+
+  /// Under the version: the last check for updates; date has a month and a day
+  ///
+  /// In en, this message translates to:
+  /// **'Checked on {date}'**
+  String updateCheckedOn(String date);
+
+  /// Shown while the app asks GitHub
+  ///
+  /// In en, this message translates to:
+  /// **'Looking for a new version'**
+  String get updateLooking;
+
+  /// Row that asks GitHub for a new version
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get updateCheck;
+
+  /// Under updateCheck if there is no new version
+  ///
+  /// In en, this message translates to:
+  /// **'Up to date'**
+  String get updateUpToDate;
+
+  /// Switch for the daily check
+  ///
+  /// In en, this message translates to:
+  /// **'Check every day'**
+  String get updateDaily;
+
+  /// Explains the switch updateDaily
+  ///
+  /// In en, this message translates to:
+  /// **'Asks GitHub, which sees your IP address, but nothing about your files.'**
+  String get updateDailyHint;
+
+  /// Title of the update tile, and the spoken text of the dot on the avatar
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version} is ready'**
+  String updateReady(String version);
+
+  /// Update tile: size of the download
+  ///
+  /// In en, this message translates to:
+  /// **'{size}. Accounts and settings stay.'**
+  String updateKeeps(String size);
+
+  /// Update tile for a temporary session: size of the download
+  ///
+  /// In en, this message translates to:
+  /// **'{size}. Remember me is off, so you sign in again after the update.'**
+  String updateEndsSession(String size);
+
+  /// Update tile while transfers run or wait
+  ///
+  /// In en, this message translates to:
+  /// **'An update stops your transfers, so finish or cancel them first.'**
+  String get updateWaits;
+
+  /// Button that downloads and installs the update
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get updateStart;
+
+  /// Title of the update tile during the download
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading version {version}'**
+  String updateDownloading(String version);
+
+  /// Downloaded part of the update; both are humanized sizes
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {size}'**
+  String updateProgress(String done, String size);
+
+  /// Title of the update tile during the installation
+  ///
+  /// In en, this message translates to:
+  /// **'Installing version {version}'**
+  String updateInstalling(String version);
+
+  /// Update tile during the installation
+  ///
+  /// In en, this message translates to:
+  /// **'If Android asks, allow the update. The app closes for a moment.'**
+  String get updateInstallingHint;
+
+  /// Dialog title before a download on a metered network
+  ///
+  /// In en, this message translates to:
+  /// **'Use mobile data?'**
+  String get updateMobileDataTitle;
+
+  /// Dialog text before a download on a metered network
+  ///
+  /// In en, this message translates to:
+  /// **'The update has {size}, and this connection can cost money.'**
+  String updateMobileDataText(String size);
+
+  /// Opens the changes of a version
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s new'**
+  String get news;
+
+  /// Title of the sheet with the changes of a version
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s new in {version}'**
+  String newsOf(String version);
+
+  /// Settings section header: links about the app
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get aboutTitle;
+
+  /// Under news in the About section
+  ///
+  /// In en, this message translates to:
+  /// **'In version {version}'**
+  String aboutNewsHint(String version);
+
+  /// Link to the repository
+  ///
+  /// In en, this message translates to:
+  /// **'Source code'**
+  String get aboutSource;
+
+  /// Under aboutSource
+  ///
+  /// In en, this message translates to:
+  /// **'Open for everyone'**
+  String get aboutSourceHint;
+
+  /// Link to the privacy policy
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy'**
+  String get aboutPrivacy;
+
+  /// Under aboutPrivacy
+  ///
+  /// In en, this message translates to:
+  /// **'The app collects no data'**
+  String get aboutPrivacyHint;
+
+  /// Opens the licenses of the packages, the font, and the mascot
+  ///
+  /// In en, this message translates to:
+  /// **'Licenses'**
+  String get aboutLicenses;
+
+  /// Under aboutLicenses
+  ///
+  /// In en, this message translates to:
+  /// **'The projects in this app'**
+  String get aboutLicensesHint;
+
+  /// Snackbar after a tap on a link
+  ///
+  /// In en, this message translates to:
+  /// **'This phone has no app that opens web pages.'**
+  String get noBrowser;
 
   /// Status section header: disk usage
   ///
