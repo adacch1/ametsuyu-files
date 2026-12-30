@@ -1091,7 +1091,130 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get statusTitle => 'Status';
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get settingsVersion => 'Version';
+
+  @override
+  String get updateNeverChecked => 'Not checked for updates yet';
+
+  @override
+  String updateCheckedToday(String time) {
+    return 'Checked today at $time';
+  }
+
+  @override
+  String updateCheckedYesterday(String time) {
+    return 'Checked yesterday at $time';
+  }
+
+  @override
+  String updateCheckedOn(String date) {
+    return 'Checked on $date';
+  }
+
+  @override
+  String get updateLooking => 'Looking for a new version';
+
+  @override
+  String get updateCheck => 'Check for updates';
+
+  @override
+  String get updateUpToDate => 'Up to date';
+
+  @override
+  String get updateDaily => 'Check every day';
+
+  @override
+  String get updateDailyHint =>
+      'Asks GitHub, which sees your IP address, but nothing about your files.';
+
+  @override
+  String updateReady(String version) {
+    return 'Version $version is ready';
+  }
+
+  @override
+  String updateKeeps(String size) {
+    return '$size. Accounts and settings stay.';
+  }
+
+  @override
+  String updateEndsSession(String size) {
+    return '$size. Remember me is off, so you sign in again after the update.';
+  }
+
+  @override
+  String get updateWaits =>
+      'An update stops your transfers, so finish or cancel them first.';
+
+  @override
+  String get updateStart => 'Update';
+
+  @override
+  String updateDownloading(String version) {
+    return 'Downloading version $version';
+  }
+
+  @override
+  String updateProgress(String done, String size) {
+    return '$done of $size';
+  }
+
+  @override
+  String updateInstalling(String version) {
+    return 'Installing version $version';
+  }
+
+  @override
+  String get updateInstallingHint =>
+      'If Android asks, allow the update. The app closes for a moment.';
+
+  @override
+  String get updateMobileDataTitle => 'Use mobile data?';
+
+  @override
+  String updateMobileDataText(String size) {
+    return 'The update has $size, and this connection can cost money.';
+  }
+
+  @override
+  String get news => 'What\'s new';
+
+  @override
+  String newsOf(String version) {
+    return 'What\'s new in $version';
+  }
+
+  @override
+  String get aboutTitle => 'About';
+
+  @override
+  String aboutNewsHint(String version) {
+    return 'In version $version';
+  }
+
+  @override
+  String get aboutSource => 'Source code';
+
+  @override
+  String get aboutSourceHint => 'Open for everyone';
+
+  @override
+  String get aboutPrivacy => 'Privacy';
+
+  @override
+  String get aboutPrivacyHint => 'The app collects no data';
+
+  @override
+  String get aboutLicenses => 'Licenses';
+
+  @override
+  String get aboutLicensesHint => 'The projects in this app';
+
+  @override
+  String get noBrowser => 'This phone has no app that opens web pages.';
 
   @override
   String get statusSectionStorage => 'Storage';

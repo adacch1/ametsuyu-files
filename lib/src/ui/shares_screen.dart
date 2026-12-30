@@ -108,7 +108,8 @@ class _SharesScreenState extends State<SharesScreen> {
             }
             return ListView.separated(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(16) +
+                  MediaQuery.paddingOf(context).copyWith(top: 0),
               itemCount: shares.length,
               separatorBuilder: (_, __) => const SizedBox(height: 6),
               itemBuilder: (_, i) => Card(

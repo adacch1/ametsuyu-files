@@ -15,12 +15,14 @@ import '../data/local_tree.dart';
 import '../data/preferences_store.dart';
 import '../transfers/transfer_service.dart';
 import '../transfers/upload_source.dart';
+import '../updates/updates.dart';
 import 'ametsuyu_theme.dart';
 import 'batch_ops.dart';
 import 'breadcrumbs.dart';
 import 'destination_picker.dart';
 import 'drive_picker.dart';
 import 'error_display.dart';
+import 'floating_tabs.dart';
 import 'health_screen.dart';
 import 'image_gallery_screen.dart';
 import 'item_actions.dart';
@@ -28,10 +30,11 @@ import 'login_screen.dart';
 import 'resource_view.dart';
 import 'search_screen.dart';
 import 'selection_controller.dart';
+import 'settings_screen.dart';
 import 'shares_screen.dart';
-import 'status_screen.dart';
 import 'text_viewer_screen.dart';
 import 'transfers_screen.dart';
+import 'update_views.dart';
 import 'upload_conflict.dart';
 import 'video_player_screen.dart';
 
@@ -200,7 +203,19 @@ class _BrowserScreenState extends State<_DriveBrowser> {
       if (!mounted) return;
       _incoming.setMethodCallHandler((_) => _handleSharedFiles());
       unawaited(_handleSharedFiles());
+      unawaited(_showNews());
     });
+  }
+
+  /// Shows the news after an update, once. Files from another app come first.
+  Future<void> _showNews() async {
+    final updates = context.read<Updates?>();
+    await updates?.loaded;
+    if (updates == null || !updates.hasUnreadNews) return;
+    final news = await updates.news();
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    unawaited(updates.markNewsRead());
+    await showNews(context, updates.version, news, action: _loc.actionDone);
   }
 
   @override
@@ -293,9 +308,9 @@ class _BrowserScreenState extends State<_DriveBrowser> {
     }
   }
 
-  void _openStatus() {
+  void _openSettings() {
     Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => StatusScreen(
+      builder: (_) => SettingsScreen(
         client: _client,
         user: context.read<AuthController>().user,
       ),
@@ -1113,6 +1128,8 @@ class _BrowserScreenState extends State<_DriveBrowser> {
     final showCreate = _client.isOpenCloud
         ? listing != null && (listing.allows('C') || listing.allows('K'))
         : user != null && user.createPermission != false;
+    final lying = liesDown(context);
+    final rightToLeft = Directionality.of(context) == TextDirection.rtl;
     return PopScope(
       canPop: !selecting && _tab == 0 && _path == '/',
       onPopInvokedWithResult: (didPop, _) {
@@ -1125,55 +1142,83 @@ class _BrowserScreenState extends State<_DriveBrowser> {
           _goUp();
         }
       },
-      child: Scaffold(
-        appBar: _tab != 0
-            ? null
-            : selecting
-                ? PreferredSize(
-                    preferredSize: const Size.fromHeight(76),
-                    child: Consumer<SelectionController>(
-                      builder: (context, _, __) => _selectionAppBar(context),
-                    ),
-                  )
-                : _searchBar(user),
-        body: IndexedStack(
-          index: _tab == 0 ? 0 : 1,
-          children: [
-            _files(showCreate, waiting, snap.error),
-            if (_tab == 1) const TransfersScreen(),
-            if (_tab == 2) SharesScreen(client: _client),
-            if (_tab == 3) HealthScreen(onOpenStatus: _openStatus),
-          ],
+      child: Row(children: [
+        if (lying)
+          selecting
+              ? _selectionBar(user)
+              : SideTabs(tabs: _tabs, selected: _tab, onSelected: _openTab),
+        Expanded(
+          // The tabs stand next to the camera, so the page does not need to.
+          child: MediaQuery.removePadding(
+            context: context,
+            removeLeft: lying && !rightToLeft,
+            removeRight: lying && rightToLeft,
+            child: Scaffold(
+              extendBody: true,
+              appBar: _tab != 0
+                  ? null
+                  : selecting
+                      ? PreferredSize(
+                          preferredSize: const Size.fromHeight(76),
+                          child: Consumer<SelectionController>(
+                            builder: (context, _, __) =>
+                                _selectionAppBar(context),
+                          ),
+                        )
+                      : _searchBar(user),
+              body: IndexedStack(
+                index: _tab == 0 ? 0 : 1,
+                children: [
+                  _files(showCreate, waiting, snap.error),
+                  if (_tab == 1) const TransfersScreen(),
+                  if (_tab == 2) SharesScreen(client: _client),
+                  if (_tab == 3) HealthScreen(onOpenSettings: _openSettings),
+                ],
+              ),
+              bottomNavigationBar: FutureBuilder<FbUsage?>(
+                future: _usage,
+                builder: (context, snapshot) {
+                  final usage = _tab == 0 ? snapshot.data : null;
+                  if (lying && usage == null) return const SizedBox.shrink();
+                  return FloatingBar(
+                    header: usage == null
+                        ? null
+                        : _storageSummary(usage, showCreate),
+                    child: lying
+                        ? null
+                        : selecting
+                            ? _selectionBar(user)
+                            : FloatingTabs(
+                                tabs: _tabs,
+                                selected: _tab,
+                                onSelected: _openTab),
+                  );
+                },
+              ),
+              floatingActionButtonLocation:
+                  lying ? const _OverBar(0) : const _OverBar(FloatingBar.room),
+              floatingActionButton: _tab == 0 && !selecting && showCreate
+                  ? FloatingActionButton(
+                      onPressed: () => _showCreateMenu(listing),
+                      tooltip: _loc.actionCreate,
+                      child: const Icon(Icons.add, size: 32),
+                    )
+                  : null,
+            ),
+          ),
         ),
-        bottomNavigationBar: selecting
-            ? Selector<SelectionController, int>(
-                selector: (_, s) =>
-                    _client.isOpenCloud ? s.count : s.count.clamp(0, 2),
-                builder: (context, _, __) => _selectionActionBar(context, user),
-              )
-            : Column(mainAxisSize: MainAxisSize.min, children: [
-                if (_tab == 0)
-                  FutureBuilder<FbUsage?>(
-                    future: _usage,
-                    builder: (context, snapshot) => snapshot.data == null
-                        ? const SizedBox.shrink()
-                        : _storageSummary(snapshot.data!),
-                  ),
-                _navigationBar(),
-              ]),
-        floatingActionButton: _tab == 0 && !selecting && showCreate
-            ? FloatingActionButton(
-                onPressed: () => _showCreateMenu(listing),
-                tooltip: _loc.actionCreate,
-                child: const Icon(Icons.add, size: 32),
-              )
-            : null,
-      ),
+      ]),
     );
   }
 
   Widget _files(bool showCreate, bool waiting, Object? error) {
     final items = _visibleItems;
+    final foot = EdgeInsets.only(
+        bottom: showCreate
+            ? MediaQuery.viewPaddingOf(context).bottom +
+                (liesDown(context) ? 0 : FloatingBar.room) +
+                _OverBar.height
+            : 0);
     final skipped = _sortedListing?.hasSkippedItems ?? false;
     return SafeArea(
       top: false,
@@ -1214,24 +1259,32 @@ class _BrowserScreenState extends State<_DriveBrowser> {
             else if (items.isEmpty && !skipped)
               SliverFillRemaining(
                 hasScrollBody: false,
-                child: Center(
-                    child: EmptyState(
-                  icon: Icons.folder_open_rounded,
-                  title: _loc.browserEmptyFolder,
-                  hint: showCreate ? _loc.emptyFolderHint : null,
-                )),
+                child: SafeArea(
+                  top: false,
+                  minimum: foot,
+                  child: Center(
+                      child: EmptyState(
+                    icon: Icons.folder_open_rounded,
+                    title: _loc.browserEmptyFolder,
+                    hint: showCreate ? _loc.emptyFolderHint : null,
+                  )),
+                ),
               )
             else
-              SliverPadding(
-                padding: EdgeInsets.fromLTRB(16, 4, 16, showCreate ? 96 : 16),
-                sliver: ResourceView(
-                  grid: _grid,
-                  items: items,
-                  client: _client,
-                  selecting: _selection.active,
-                  onTap: (item) => _handleTap(item, items),
-                  onLongPress: _handleLongPress,
-                  onActions: _showActions,
+              SliverSafeArea(
+                top: false,
+                minimum: foot,
+                sliver: SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                  sliver: ResourceView(
+                    grid: _grid,
+                    items: items,
+                    client: _client,
+                    selecting: _selection.active,
+                    onTap: (item) => _handleTap(item, items),
+                    onLongPress: _handleLongPress,
+                    onActions: _showActions,
+                  ),
                 ),
               ),
           ],
@@ -1278,7 +1331,7 @@ class _BrowserScreenState extends State<_DriveBrowser> {
               if (v == 'add') _addDrive();
               if (v == 'drive') _switchDrive(refresh: true);
               if (v == 'refresh') _open(_path);
-              if (v == 'status') _openStatus();
+              if (v == 'settings') _openSettings();
               if (v == 'dlfolder') _setDownloadFolder();
               if (v == 'lock') context.read<AuthController>().signOut();
               if (v == 'forget') {
@@ -1289,7 +1342,7 @@ class _BrowserScreenState extends State<_DriveBrowser> {
               for (final (value, icon, label) in [
                 ('drive', Icons.storage_rounded, loc.switchDrive),
                 ('add', Icons.add_rounded, loc.addDrive),
-                ('status', Icons.dns_outlined, loc.statusTitle),
+                ('settings', Icons.settings_outlined, loc.settingsTitle),
                 (
                   'dlfolder',
                   Icons.download_outlined,
@@ -1311,14 +1364,20 @@ class _BrowserScreenState extends State<_DriveBrowser> {
                 PopupMenuItem(
                   value: value,
                   child: Row(children: [
-                    Icon(icon, size: 22),
+                    value == 'settings'
+                        ? UpdateDot(size: 8, child: Icon(icon, size: 22))
+                        : Icon(icon, size: 22),
                     const SizedBox(width: 12),
                     Expanded(child: Text(label)),
                   ]),
                 ),
             ],
-            child: const Padding(
-                padding: EdgeInsets.all(10), child: AmetsuyuAvatar()),
+            child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: UpdateDot(
+                    size: 12,
+                    name: loc.browserMoreOptionsTooltip,
+                    child: const AmetsuyuAvatar())),
           ),
         ]),
       ),
@@ -1484,7 +1543,9 @@ class _BrowserScreenState extends State<_DriveBrowser> {
     );
   }
 
-  Widget _storageSummary(FbUsage usage) {
+  /// The space on the drive, in the middle of the page. If the text gets close
+  /// to the create button, it moves to the side.
+  Widget _storageSummary(FbUsage usage, bool showCreate) {
     final theme = Theme.of(context);
     final total = usage.totalHuman;
     final used = usage.usedHuman;
@@ -1492,70 +1553,61 @@ class _BrowserScreenState extends State<_DriveBrowser> {
     final compact = used.endsWith(unit)
         ? used.substring(0, used.length - unit.length)
         : used;
-    return SafeArea(
-      top: false,
-      bottom: false,
-      minimum: const EdgeInsets.fromLTRB(16, 6, 16, 8),
-      child: Center(
-        child: Semantics(
-          excludeSemantics: true,
-          label: _loc.statusUsedOfTotal(
-              used, total, (usage.usedFraction * 100).toStringAsFixed(1)),
-          value: _loc.statusFree(usage.freeHuman),
-          child: IntrinsicWidth(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(_loc.browserStorage(compact, total, usage.freeHuman),
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.labelMedium
-                        ?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                const SizedBox(height: 4),
-                LinearProgressIndicator(
-                    value: usage.usedFraction, minHeight: 4),
-              ],
+    // Large text breaks between the two values, and not inside of one.
+    final text = _loc
+        .browserStorage(compact, total, usage.freeHuman)
+        .split(' · ')
+        .map((part) => part.replaceAll(' ', '\u00a0'))
+        .join(' · ');
+    final beside = showCreate ? _OverBar.height : 0.0;
+    return LayoutBuilder(
+      builder: (context, room) => Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Flexible(child: SizedBox(width: beside)),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: room.maxWidth - beside),
+            child: Semantics(
+              excludeSemantics: true,
+              label: _loc.statusUsedOfTotal(
+                  used, total, (usage.usedFraction * 100).toStringAsFixed(1)),
+              value: _loc.statusFree(usage.freeHuman),
+              child: IntrinsicWidth(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(text,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.labelMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant)),
+                    const SizedBox(height: 4),
+                    LinearProgressIndicator(
+                        value: usage.usedFraction, minHeight: 4),
+                  ],
+                ),
+              ),
             ),
           ),
-        ),
+          SizedBox(width: beside),
+        ],
       ),
     );
   }
 
-  Widget _navigationBar() {
-    final loc = _loc;
-    return NavigationBar(
-      selectedIndex: _tab,
-      onDestinationSelected: (value) => setState(() => _tab = value),
-      destinations: [
-        NavigationDestination(
-          icon: const Icon(Icons.folder_outlined),
-          selectedIcon: const Icon(Icons.folder_rounded),
-          label: loc.breadcrumbsRoot,
-        ),
-        NavigationDestination(
-          icon: ValueListenableBuilder<int>(
-            valueListenable: _transfers.activeCount,
-            builder: (context, count, _) {
-              return Badge.count(
-                count: count,
-                isLabelVisible: count > 0,
-                child: const Icon(Icons.swap_vert_rounded),
-              );
-            },
-          ),
-          label: loc.transfersTitle,
-        ),
-        NavigationDestination(
-            icon: const Icon(Icons.link_rounded), label: loc.linksTab),
-        NavigationDestination(
-          icon: const Icon(Icons.monitor_heart_outlined),
-          selectedIcon: const Icon(Icons.monitor_heart_rounded),
-          label: loc.healthTab,
-        ),
-      ],
-    );
-  }
+  List<AppTab> get _tabs => [
+        AppTab(_loc.breadcrumbsRoot, Icons.folder_outlined,
+            Icons.folder_rounded, Hue.sky),
+        AppTab(_loc.transfersTitle, Icons.swap_vert_rounded,
+            Icons.swap_vert_rounded, Hue.lantern,
+            count: _transfers.activeCount),
+        AppTab(_loc.linksTab, Icons.link_rounded, Icons.link_rounded,
+            Hue.hydrangea),
+        AppTab(_loc.healthTab, Icons.monitor_heart_outlined,
+            Icons.monitor_heart_rounded, Hue.leaf),
+      ];
+
+  void _openTab(int tab) => setState(() => _tab = tab);
 
   AppBar _selectionAppBar(BuildContext context) {
     final loc = _loc;
@@ -1583,8 +1635,33 @@ class _BrowserScreenState extends State<_DriveBrowser> {
     );
   }
 
+  /// The actions for the selected files take the place of the tabs.
+  Widget _selectionBar(FbUser? user) {
+    final lying = liesDown(context);
+    final leftToRight = Directionality.of(context) == TextDirection.ltr;
+    final actions = Selector<SelectionController, int>(
+      selector: (_, s) => _client.isOpenCloud ? s.count : s.count.clamp(0, 2),
+      builder: (context, _, __) => Flex(
+        direction: lying ? Axis.vertical : Axis.horizontal,
+        children: _selectionActions(user),
+      ),
+    );
+    if (!lying) {
+      return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8), child: actions);
+    }
+    return ColoredBox(
+      color: Theme.of(context).colorScheme.surface,
+      child: SafeArea(
+        left: leftToRight,
+        right: !leftToRight,
+        child: SizedBox(width: 80, child: actions),
+      ),
+    );
+  }
+
   /// Only users with modify access can change the selected files.
-  Widget _selectionActionBar(BuildContext context, FbUser? user) {
+  List<Widget> _selectionActions(FbUser? user) {
     final loc = _loc;
     final canModify = user?.canModify ?? false;
     final has = _selection.count > 0;
@@ -1600,39 +1677,28 @@ class _BrowserScreenState extends State<_DriveBrowser> {
         readable &&
         (selected.length == 1 && !selected.single.isDir ||
             selected.every((item) => item.davId != null));
-    return SafeArea(
-      minimum: const EdgeInsets.fromLTRB(8, 6, 8, 10),
-      child: Material(
-        color: Theme.of(context).colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(32),
-        clipBehavior: Clip.antiAlias,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _barAction(Icons.download_outlined, loc.actionDownload,
-                canDownload ? _downloadSelected : null),
-            _barAction(Icons.share_outlined, loc.actionShare,
-                has && canShare ? _shareSelected : null),
-            _barAction(Icons.drive_file_rename_outline, loc.actionRename,
-                single && canModify && permitted('N') ? _renameSelected : null),
-            _barAction(
-                Icons.drive_file_move_outlined,
-                loc.actionMove,
-                has && canModify && permitted('V')
-                    ? () => _moveOrCopySelected(TransferOp.move)
-                    : null),
-            _barAction(
-                Icons.copy_outlined,
-                loc.actionCopy,
-                has && canModify && readable
-                    ? () => _moveOrCopySelected(TransferOp.copy)
-                    : null),
-            _barAction(Icons.delete_outline, loc.actionDelete,
-                has && canModify && permitted('D') ? _deleteSelected : null),
-          ],
-        ),
-      ),
-    );
+    return [
+      _barAction(Icons.download_outlined, loc.actionDownload,
+          canDownload ? _downloadSelected : null),
+      _barAction(Icons.share_outlined, loc.actionShare,
+          has && canShare ? _shareSelected : null),
+      _barAction(Icons.drive_file_rename_outline, loc.actionRename,
+          single && canModify && permitted('N') ? _renameSelected : null),
+      _barAction(
+          Icons.drive_file_move_outlined,
+          loc.actionMove,
+          has && canModify && permitted('V')
+              ? () => _moveOrCopySelected(TransferOp.move)
+              : null),
+      _barAction(
+          Icons.copy_outlined,
+          loc.actionCopy,
+          has && canModify && readable
+              ? () => _moveOrCopySelected(TransferOp.copy)
+              : null),
+      _barAction(Icons.delete_outline, loc.actionDelete,
+          has && canModify && permitted('D') ? _deleteSelected : null),
+    ];
   }
 
   /// Renames the lone selected item, then leaves selection mode. Reuses the
@@ -1658,26 +1724,62 @@ class _BrowserScreenState extends State<_DriveBrowser> {
   }
 
   Widget _barAction(IconData icon, String label, VoidCallback? onPressed) {
+    final colors = Theme.of(context).colorScheme;
+    final delete = icon == Icons.delete_outline;
+    // The capsule is dark in both themes, and the rail has the page color.
+    final color = liesDown(context)
+        ? (delete ? colors.error : colors.onSurfaceVariant)
+        : (delete ? const Color(0xffffb4ab) : barColors(context).$2);
     final compact = MediaQuery.sizeOf(context).width < 480 ||
         MediaQuery.textScalerOf(context).scale(12) > 14;
     return Expanded(
-      child: Tooltip(
+      // The tooltip names a button that has no text.
+      child: MergeSemantics(
+          child: Tooltip(
         message: label,
         child: TextButton(
           style: TextButton.styleFrom(
             padding: EdgeInsets.zero,
             minimumSize: const Size(48, 56),
-            foregroundColor: icon == Icons.delete_outline
-                ? Theme.of(context).colorScheme.error
-                : null,
+            foregroundColor: color,
+            disabledForegroundColor: color.withValues(alpha: 0.38),
           ),
           onPressed: onPressed,
           child: Column(mainAxisSize: MainAxisSize.min, children: [
             Icon(icon, size: 23),
-            if (!compact) Text(label, style: const TextStyle(fontSize: 11)),
+            if (!compact)
+              Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11)),
           ]),
         ),
-      ),
+      )),
+    );
+  }
+}
+
+/// Puts the create button over the end of the tabs, next to the storage summary.
+class _OverBar extends FloatingActionButtonLocation {
+  const _OverBar(this.room);
+
+  /// The room that the button takes over the tabs.
+  static const height = 56.0 + 12;
+
+  /// The room of the tabs.
+  final double room;
+
+  @override
+  Offset getOffset(ScaffoldPrelayoutGeometry geometry) {
+    final page = geometry.scaffoldSize;
+    return Offset(
+      geometry.textDirection == TextDirection.rtl
+          ? geometry.minInsets.left + 24
+          : page.width -
+              geometry.minInsets.right -
+              geometry.floatingActionButtonSize.width -
+              24,
+      page.height - geometry.minViewPadding.bottom - room - height,
     );
   }
 }

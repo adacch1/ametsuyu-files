@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.4.0
+
+- Move between **Files**, **Transfers**, **Links**, and **Health** with a bar that floats over the page. Each tab has a color of its own. In landscape, the tabs are at the side.
+- Install updates inside the app. If a new version is ready, your avatar gets an orange dot. To see what's new and to update, tap your avatar and choose **Settings**.
+- The app downloads an update only after you tap **Update**. It checks the size, the checksum, and the signing key before Android installs the file.
+- An update never interrupts your transfers. It waits until you finish or cancel them.
+- The app asks GitHub once a day for a new version. To stop the daily check, open **Settings** and turn off **Check every day**.
+- **Settings** replaces **Status**. It has your storage, account, and server, and links to the source code, the privacy policy, and the licenses.
+- TalkBack reads the name of each action for selected files.
+
+Before updating, finish any pending transfers. Android restarts the app during installation.
+
 ## 1.3.0
 
 - Choose **Sign in with OpenCloud** to enter your password in your browser. Your server administrator must [register the app](https://github.com/adacch1/ametsuyu-files/blob/v1.3.0/docs/opencloud-oidc.yaml).

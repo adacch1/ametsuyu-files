@@ -6,6 +6,7 @@
 #   make analyze  static analysis
 #   make test     unit/widget tests (no server; excludes integration)
 #   make ci       Check the app and the optional NAS monitor.
+#   make test-android  Test the Kotlin code. Requires the Android SDK and Java 17.
 #   make serve    boot the official quantum test server on :8080
 #   make e2e      serve + run the integration-tagged tests against it
 #   make e2e-opencloud  Run the OpenCloud tests on a disposable server.
@@ -21,7 +22,7 @@ FB_TEST_PORT ?= 8080
 override FB_TEST_URL := http://127.0.0.1:$(FB_TEST_PORT)
 export FB_TEST_PORT
 
-.PHONY: get analyze test ci serve e2e e2e-opencloud clean
+.PHONY: get analyze test test-android ci serve e2e e2e-opencloud clean
 
 get:
 	$(FLUTTER) pub get --enforce-lockfile
@@ -33,6 +34,12 @@ analyze: get
 # excluded here, so this needs no server.
 test: get
 	$(FLUTTER) test --no-pub --exclude-tags integration
+
+# The configuration step creates the Gradle wrapper. The tests don't need the
+# Dart code.
+test-android: get
+	$(FLUTTER) build apk --config-only --no-pub
+	cd android && ./gradlew :app:testReleaseUnitTest -x compileFlutterBuildRelease
 
 ci: get analyze test
 	python3 -B -m unittest discover -s tool/health

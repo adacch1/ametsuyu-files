@@ -5,6 +5,7 @@ import 'package:filebrowser_mobile/src/data/preferences_store.dart';
 import 'package:filebrowser_mobile/src/transfers/transfer_service.dart';
 import 'package:filebrowser_mobile/src/transfers/upload_source.dart';
 import 'package:filebrowser_mobile/src/ui/browser_screen.dart';
+import 'package:filebrowser_mobile/src/ui/floating_tabs.dart';
 import 'package:filebrowser_mobile/src/ui/login_screen.dart';
 import 'package:filebrowser_mobile/src/ui/resource_view.dart';
 import 'package:filebrowser_mobile/src/ui/video_player_screen.dart';
@@ -28,6 +29,7 @@ void main() {
       {FbUser? account,
       Widget home = const BrowserScreen(),
       TransferService? transfers,
+      int files = 0,
       Map<String, int>? Function()? usage}) async {
     final prefs = await PreferencesStore.create();
     final adapter = MockAdapter((request) {
@@ -50,6 +52,7 @@ void main() {
             ? [
                 {'name': 'Books', 'path': '/Books', 'isDir': true},
                 {'name': 'Notes.pdf', 'path': '/Notes.pdf', 'size': 1536},
+                for (var i = 0; i < files; i++) {'name': 'Rain $i.txt'},
               ]
             : [
                 {'name': 'Rain.txt', 'path': '/Books/Rain.txt', 'size': 24},
@@ -84,9 +87,14 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  // The text only breaks between the two values.
+  Finder storage(String text) => find.text([
+        for (final part in text.split(' · ')) part.replaceAll(' ', '\u00a0')
+      ].join(' · '));
+
   testWidgets('Files shows disk space in both views and refreshes in place',
       (tester) async {
-    tester.view.physicalSize = const Size(540, 720);
+    tester.view.physicalSize = const Size(640, 720);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     var requests = 0;
@@ -99,16 +107,18 @@ void main() {
       requests++;
       return stats;
     });
-    final label = find.text('2.1/8.0 TB used · 5.9 TB free');
+    final label = storage('2.1/8.0 TB used · 5.9 TB free');
     expect(label, findsOneWidget);
-    final center = tester.getCenter(find.byType(NavigationBar)).dx;
+    final center = tester.getCenter(find.byType(FloatingTabs)).dx;
     final bar = find.byType(LinearProgressIndicator);
     expect(tester.getCenter(label).dx, closeTo(center, 1));
     expect(tester.getCenter(bar).dx, closeTo(center, 1));
     expect(tester.getRect(label).bottom,
-        lessThan(tester.getRect(find.byType(NavigationBar)).top));
-    expect(tester.getRect(label).top,
-        greaterThan(tester.getRect(find.byType(FloatingActionButton)).bottom));
+        lessThan(tester.getRect(find.byType(FloatingTabs)).top));
+    final create = tester.getRect(find.byType(FloatingActionButton));
+    expect(tester.getRect(label).right, lessThan(create.left));
+    expect(
+        create.bottom, lessThan(tester.getRect(find.byType(FloatingTabs)).top));
     expect(tester.widget<LinearProgressIndicator>(bar).value, 2150 / 8192);
     await tester.tap(find.byTooltip('Grid view'));
     await tester.pumpAndSettle();
@@ -127,7 +137,7 @@ void main() {
 
     stats = {'total': 8 << 40, 'used': 800 << 30};
     await refresh();
-    expect(find.text('800.0 GB/8.0 TB used · 7.2 TB free'), findsOneWidget);
+    expect(storage('800.0 GB/8.0 TB used · 7.2 TB free'), findsOneWidget);
     stats = null;
     await refresh();
     expect(find.byType(LinearProgressIndicator), findsNothing);
@@ -137,6 +147,76 @@ void main() {
     await refresh();
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  for (final (name, size) in [
+    ('upright', const Size(360, 740)),
+    ('on its side', const Size(740, 360)),
+  ]) {
+    testWidgets('nothing hides behind the tabs of a phone $name',
+        (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      tester.view.padding = const FakeViewPadding(top: 24, bottom: 24);
+      tester.view.viewPadding = tester.view.padding;
+      addTearDown(tester.view.reset);
+      await openApp(tester,
+          files: 40, usage: () => {'total': 8 << 40, 'used': 2 << 40});
+      final upright = size.height > size.width;
+      expect(
+          find.byType(FloatingTabs), upright ? findsOneWidget : findsNothing);
+      expect(find.byType(SideTabs), upright ? findsNothing : findsOneWidget);
+      await tester.fling(
+          find.byType(CustomScrollView), const Offset(0, -9000), 9000);
+      await tester.pumpAndSettle();
+      final create = tester.getRect(find.byType(FloatingActionButton));
+      final last = tester.getRect(find.text('Rain 39.txt'));
+      final space = tester.getRect(storage('2.0/8.0 TB used · 6.0 TB free'));
+      expect(last.bottom, lessThan(create.top));
+      expect(last.bottom, lessThan(space.top));
+      expect(create.bottom, lessThanOrEqualTo(size.height - 24));
+      expect(create.overlaps(space), isFalse);
+
+      // The message stands over the button, and the row stays under the finger.
+      final messenger =
+          ScaffoldMessenger.of(tester.element(find.byType(CustomScrollView)));
+      messenger.showSnackBar(const SnackBar(content: Text('Done')));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.text('Done')).bottom, lessThan(create.top));
+      messenger.removeCurrentSnackBar();
+      await tester.longPress(find.text('Rain 39.txt'));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(find.text('Rain 39.txt')).top, last.top);
+      expect(find.byType(FloatingTabs), findsNothing);
+      expect(find.byType(SideTabs), findsNothing);
+      expect(find.byType(FloatingActionButton), findsNothing);
+      final delete = tester.getRect(find.byTooltip('Delete'));
+      expect(delete.height, greaterThanOrEqualTo(48));
+      expect(delete.overlaps(space), isFalse);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('turning the phone keeps the tab and the place in the list',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await openApp(tester, files: 40);
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, -900));
+    await tester.pumpAndSettle();
+    final place = tester.getTopLeft(find.text('Rain 12.txt'));
+    await tester.tap(find.byTooltip('Links'));
+    await tester.pumpAndSettle();
+    tester.view.physicalSize = const Size(740, 360);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SideTabs>(find.byType(SideTabs)).selected, 2);
+    expect(find.text('No shared links yet'), findsOneWidget);
+    tester.view.physicalSize = const Size(360, 740);
+    await tester.pumpAndSettle();
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.text('Rain 12.txt')), place);
   });
 
   testWidgets('upload bursts refresh capacity while another upload waits',
@@ -170,7 +250,7 @@ void main() {
     expect(transfers.activeCount.value, 1);
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
-    expect(find.textContaining('6.0 GB free'), findsOneWidget);
+    expect(find.textContaining('6.0\u00a0GB\u00a0free'), findsOneWidget);
     expect(requests, 2);
     tree.heldReads.first.complete();
     await tester.pump(const Duration(milliseconds: 50));
@@ -250,7 +330,7 @@ void main() {
 
     expect(find.text('My files'), findsNothing);
     expect(find.text('personal'), findsOneWidget);
-    expect(find.text('1.0/4.0 GB used · 3.0 GB free'), findsOneWidget);
+    expect(storage('1.0/4.0 GB used · 3.0 GB free'), findsOneWidget);
     expect(
         adapter.requests
             .where((request) => request.uri.path.endsWith('/settings/sources')),
@@ -270,8 +350,8 @@ void main() {
         findsOneWidget);
     expect(find.text('Draft.txt'), findsNothing);
     expect(find.text('team-shared'), findsOneWidget);
-    expect(find.text('8.0/8.0 TB used · 0 B free'), findsOneWidget);
-    expect(find.textContaining('3.0 GB free'), findsNothing);
+    expect(storage('8.0/8.0 TB used · 0 B free'), findsOneWidget);
+    expect(find.textContaining('3.0\u00a0GB\u00a0free'), findsNothing);
     expect(find.text('My files'), findsNothing);
     expect(find.text(r'Team\Europe'), findsNothing);
     await tap('Projects');
@@ -380,7 +460,7 @@ void main() {
     await openApp(tester);
     await tester.tap(find.text('Books'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Health'));
+    await tester.tap(find.byTooltip('Health'));
     await tester.pumpAndSettle();
     expect(find.text('Connect monitor'), findsOneWidget);
     await tester.binding.handlePopRoute();
@@ -393,10 +473,10 @@ void main() {
     await openApp(tester);
     await tester.tap(find.text('Books'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Transfers'));
+    await tester.tap(find.byTooltip('Transfers'));
     await tester.pumpAndSettle();
     expect(find.text('No transfers yet'), findsOneWidget);
-    await tester.tap(find.text('Links'));
+    await tester.tap(find.byTooltip('Links'));
     await tester.pumpAndSettle();
     expect(find.text('No shared links yet'), findsOneWidget);
     await tester.binding.handlePopRoute();
@@ -472,7 +552,8 @@ void main() {
     addTearDown(tester.view.reset);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await openApp(tester, usage: () => {'total': 8 << 40, 'used': 2 << 40});
-    expect(find.textContaining('6.0 TB free'), findsOneWidget);
+    final free = find.textContaining('6.0\u00a0TB\u00a0free');
+    expect(free, findsOneWidget);
     await tester.tap(find.text('Search files'));
     await tester.pumpAndSettle();
     expect(find.byType(TextField), findsOneWidget);
@@ -481,7 +562,7 @@ void main() {
     await tester.longPress(find.text('Books'));
     await tester.pumpAndSettle();
     expect(find.text('1 selected'), findsOneWidget);
-    expect(find.textContaining('6.0 TB free'), findsNothing);
+    expect(free, findsOneWidget);
     expect(find.byTooltip('Download'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

@@ -23,9 +23,9 @@ String _failureText(AppLocalizations loc, HealthFailure failure) =>
     };
 
 class HealthScreen extends StatefulWidget {
-  const HealthScreen({super.key, required this.onOpenStatus, this.client});
+  const HealthScreen({super.key, required this.onOpenSettings, this.client});
 
-  final VoidCallback onOpenStatus;
+  final VoidCallback onOpenSettings;
   final HealthClient? client;
 
   @override
@@ -161,9 +161,9 @@ class _HealthScreenState extends State<HealthScreen>
               icon: const Icon(Icons.tune_rounded),
             ),
           IconButton(
-            onPressed: widget.onOpenStatus,
-            tooltip: loc.statusTitle,
-            icon: const Icon(Icons.account_circle_outlined),
+            onPressed: widget.onOpenSettings,
+            tooltip: loc.settingsTitle,
+            icon: const Icon(Icons.settings_outlined),
           ),
           const SizedBox(width: 6),
         ],
@@ -175,7 +175,8 @@ class _HealthScreenState extends State<HealthScreen>
           onRefresh: _needsSettings ? _configure : _refresh,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+            padding: EdgeInsets.fromLTRB(
+                16, 0, 16, 32 + MediaQuery.paddingOf(context).bottom),
             children: [
               if (_busy && _report == null) const LinearProgressIndicator(),
               if (error != null)

@@ -23,7 +23,7 @@
 
 Ametsuyu Files is an Android app for files on self-hosted [FileBrowser Quantum](https://github.com/gtsteffaniak/filebrowser) and [OpenCloud](https://opencloud.eu/) servers.
 Browse, preview, share, and transfer files across all your servers from one app.
-The app connects only to the servers you add. It has no analytics, ads, or tracking.
+The app connects to the servers you add, and to GitHub for updates. It has no analytics, ads, or tracking.
 
 ## Features
 
@@ -33,6 +33,7 @@ The app connects only to the servers you add. It has no analytics, ads, or track
 - **Sharing.** Create password-protected links that expire, or send a file through another Android app.
 - **Background transfers.** Upload files and folders while you use other apps. Pause, resume, and retry transfers.
 - **NAS health.** Check drive space in the app. Add an optional monitor for CPU, RAM, temperature, SMART, and ZFS readings.
+- **Updates in the app.** See what changed, then install each version from **Settings**. Nothing downloads without your tap.
 - **Material 3 Expressive design.** Use light and dark themes. The app remembers your layout and sort order.
 
 ## Requirements
@@ -54,8 +55,36 @@ Then run the following command from that folder:
 sha256sum -c Ametsuyu-Files-arm64.apk.sha256
 ```
 
-To update, install a newer APK over the app.
-Finish your transfers first, because Android restarts the app during installation.
+## Update
+
+Version 1.4.0 and later can install updates. To update an earlier version, finish your transfers and install the newer APK over the app.
+
+When a version is ready, your avatar in the search bar gets an orange dot.
+
+<p align="center">
+  <a href="docs/screenshots/settings.png"><img src="docs/screenshots/settings.png" width="32%" alt="Settings with version 1.4.0, the last check, and a tile that offers version 1.5.0 with the buttons What's new and Update"></a>
+</p>
+
+1. Tap your avatar and choose **Settings**. To read what changed, tap **What's new**.
+2. Tap **Update**. On a metered connection, the app asks before it downloads the file.
+3. The first time, Android asks for your permission. Tap **Settings**, turn on **Allow from this source**, then confirm the update.
+   If the settings of Android stay open, go back once.
+   Android 12 and later installs the next updates without another question.
+4. To return to the app, tap the notification **Version … is installed**.
+
+Before Android gets the file, the app checks its size, SHA-256 checksum, package name, version, and signing key.
+If a check fails, the app deletes the file and tells you the reason.
+
+An update stops your transfers, so the app waits until you finish or cancel them.
+If you cleared **Remember me**, sign in again after the update.
+
+The app asks GitHub for a new version once a day. To stop the daily check, open **Settings** and turn off **Check every day**.
+
+### If Android blocks an update
+
+Google plans to extend [Android developer verification](https://developer.android.com/developer-verification/guides/faq) to all certified devices with Android 8 or later in 2027.
+These devices then install and update an app only if Google knows its developer.
+For other apps, turn on Android's advanced flow or install the APK with ADB.
 
 ## Sign in
 

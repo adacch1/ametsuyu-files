@@ -83,6 +83,39 @@ class PreferencesStore {
     }
   }
 
+  /// Whether the app asks GitHub for a new version once a day.
+  bool get updateDaily => _prefs.getBool('update_daily') ?? true;
+
+  Future<void> setUpdateDaily(bool value) async {
+    await _prefs.setBool('update_daily', value);
+  }
+
+  /// The last answer of GitHub about the latest version.
+  String? get updateAnswer => _prefs.getString('update_answer');
+
+  /// The time of this answer in milliseconds, or 0.
+  int get updateChecked => _prefs.getInt('update_checked') ?? 0;
+
+  /// The time of the last question that reached GitHub, or 0.
+  int get updateAsked => _prefs.getInt('update_asked') ?? 0;
+
+  Future<void> setUpdateAnswer(String answer) async {
+    await _prefs.setString('update_answer', answer);
+    await setUpdateAsked();
+    await _prefs.setInt('update_checked', updateAsked);
+  }
+
+  Future<void> setUpdateAsked() async {
+    await _prefs.setInt('update_asked', DateTime.now().millisecondsSinceEpoch);
+  }
+
+  /// The last version that showed its news.
+  String? get newsSeen => _prefs.getString('news_seen');
+
+  Future<void> setNewsSeen(String version) async {
+    await _prefs.setString('news_seen', version);
+  }
+
   /// The browsing source the user last selected, or null when none has been
   /// chosen yet. Restored on launch/relogin and injected into the client before
   /// any browsing. Empty strings normalise to null.

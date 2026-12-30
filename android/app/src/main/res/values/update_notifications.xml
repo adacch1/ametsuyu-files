@@ -1,0 +1,5 @@
+<resources>
+    <string name="update_notification_channel">App updates</string>
+    <string name="update_notification_title">Version %1$s is installed</string>
+    <string name="update_notification_text">Tap to see what’s new.</string>
+</resources>

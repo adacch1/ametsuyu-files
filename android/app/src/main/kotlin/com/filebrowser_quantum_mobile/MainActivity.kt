@@ -28,6 +28,7 @@ class FilesApplication : Application() {
 class MainActivity : FlutterFragmentActivity() {
     private val pending = AtomicReference<List<Uri>>(emptyList())
     private var incoming: MethodChannel? = null
+    private var updates: UpdateChannel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         if (savedInstanceState == null) pending.set(sharedUris(intent))
@@ -37,6 +38,18 @@ class MainActivity : FlutterFragmentActivity() {
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false)
     }
 
+    override fun onStart() {
+        super.onStart()
+        open = true
+        UpdatedReceiver.close(this)
+        updates?.ask()
+    }
+
+    override fun onStop() {
+        open = false
+        super.onStop()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(Intent(Intent.ACTION_MAIN))
         val uris = sharedUris(intent)
@@ -44,6 +57,8 @@ class MainActivity : FlutterFragmentActivity() {
             pending.set(uris)
             incoming?.invokeMethod("incoming", null)
         }
+        // A tap on a notification brings the app in front of an open question.
+        updates?.ask()
     }
 
     private fun sharedUris(input: Intent): List<Uri> {
@@ -109,6 +124,7 @@ class MainActivity : FlutterFragmentActivity() {
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         TransferNotificationService.register(this, messenger)
         LocalTreeChannel.register(messenger, this)
+        updates = UpdateChannel.register(messenger, this)
         incoming = MethodChannel(messenger, "filebrowser_mobile/incoming",
             StandardMethodCodec.INSTANCE, messenger.makeBackgroundTaskQueue()).apply {
             setMethodCallHandler { call, result ->
@@ -123,5 +139,11 @@ class MainActivity : FlutterFragmentActivity() {
                 }
             }
         }
+    }
+
+    companion object {
+        /** Whether the app is on the screen. */
+        var open = false
+            private set
     }
 }
